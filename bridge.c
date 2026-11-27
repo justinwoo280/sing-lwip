@@ -319,10 +319,16 @@ static void on_udp_recv(void *arg, struct udp_pcb *pcb, struct pbuf *p, const ip
     (void)pcb; (void)a; (void)port;
     if (!enqueue(arg,p)) pbuf_free(p);
 }
+static void on_udp_reject(void *arg, struct udp_pcb *pcb, struct pbuf *p, const ip_addr_t *a, u16_t port) {
+    (void)arg; (void)a; (void)port;
+    udp_remove(pcb); pbuf_free(p);
+}
 static void on_udp_accept(void *arg, struct udp_pcb *pcb, struct pbuf *p, const ip_addr_t *a, u16_t port) {
     (void)p;
     sl_connection *c=new_connection(arg,&pcb->remote_ip,pcb->remote_port,a,port,17);
-    if (!c) { udp_remove(pcb); return; }
+    /* Defer deletion until delivery. Older cores retry lookup after accept
+     * and can recreate a peer removed from this callback. */
+    if (!c) { udp_recv(pcb,on_udp_reject,NULL); return; }
     c->udp=pcb; udp_recv(pcb,on_udp_recv,c);
 }
 static err_t output(struct netif *n, struct pbuf *p) {
@@ -344,6 +350,10 @@ uint64_t sl_create(const void *config) {
     const uint8_t *cfg=config;
     uint32_t mtu=get32(cfg);
     if (mtu<576 || mtu>65535 || (get32(cfg+12)&~1u)) return 0;
+    /* netif_add loops while searching for a free 8-bit interface index.
+     * Refuse the request when every usable index is already occupied. */
+    unsigned netifs=0;
+    for (struct netif *n=netif_list;n;n=n->next) if (++netifs>=255) return 0;
     sl_context *s=calloc(1,sizeof(*s));
     if (!s) return 0;
     if (!contexts) { lwip_init(); ticks=0; }

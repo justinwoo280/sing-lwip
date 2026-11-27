@@ -204,6 +204,8 @@ Linux RISC-V PureGo likewise needs `-ldflags '-I /lib/ld-linux-riscv64-lp64d.so.
 - `Close` releases the instance and wakes blocked operations.
 
 The default native connection limit is 16384 per instance, configurable through `Options.MaxConnections`.
+When this limit is reached, new UDP peers are dropped while existing peers keep working.
+At most 255 stacks can coexist in the native core; further creation returns an error.
 Callbacks from C enqueue events for Go; they do not call back into Go directly. Native code never retains a Go buffer pointer.
 
 The native core reuses allocations through a lazy, process-wide cache capped at
