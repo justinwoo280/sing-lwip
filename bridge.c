@@ -68,6 +68,7 @@ struct sl_context {
     sl_packet *out_head, *out_tail;
     uint32_t out_bytes, count, max_count;
     int added, tcp_gso;
+    err_t output_error;
 };
 static sl_context *contexts;
 static sl_connection *connections[1024];
@@ -333,9 +334,9 @@ static void on_udp_accept(void *arg, struct udp_pcb *pcb, struct pbuf *p, const 
 }
 static err_t output(struct netif *n, struct pbuf *p) {
     sl_context *s=n->state;
-    if (s->out_bytes+p->tot_len>(4u<<20)) return ERR_MEM;
+    if (s->out_bytes+p->tot_len>(4u<<20)) return s->output_error=ERR_MEM;
     sl_packet *q=sl_alloc(sizeof(*q)+p->tot_len);
-    if (!q) return ERR_MEM;
+    if (!q) return s->output_error=ERR_MEM;
     q->len=p->tot_len; q->gso_size=p->gso_size; q->next=NULL;
     pbuf_copy_partial(p,q->data,p->tot_len,0);
     if (s->out_tail) s->out_tail->next=q; else s->out_head=q;
@@ -479,7 +480,21 @@ int32_t sl_write(uint64_t id, const void *data, uint32_t len, const void *addres
         struct pbuf *p=pbuf_alloc(PBUF_TRANSPORT,(u16_t)len,PBUF_RAM);
         if (!p) return -5;
         if (len) pbuf_take(p,data,(u16_t)len);
+        sl_context *s=c->owner;
+        sl_packet *tail=s->out_tail;
+        uint32_t bytes=s->out_bytes;
+        s->output_error=ERR_OK;
         err_t e=udp_sendfrom(c->udp,p,&src,port); pbuf_free(p);
+        /* Older fragmenters ignore the output callback's error. Since core is
+         * held, none of this write's fragments can have reached the consumer:
+         * roll back the entire datagram on failure, preserving earlier output. */
+        if (e==ERR_OK) e=s->output_error;
+        if (e!=ERR_OK) {
+            sl_packet *q=tail?tail->next:s->out_head;
+            if (tail) tail->next=NULL; else s->out_head=NULL;
+            s->out_tail=tail; s->out_bytes=bytes;
+            while (q) { sl_packet *next=q->next; sl_free(q); q=next; }
+        }
         return e==ERR_OK?(int32_t)len:(e==ERR_MEM?-5:-4);
     }
     if (!c->tcp) return -2;

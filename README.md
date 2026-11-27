@@ -233,6 +233,10 @@ matching device offload metadata. IP/TCP checksums are complete; a device writer
 copy the headers to encode a partial checksum and submit the borrowed payload with vectored I/O.
 Wire-sized packets can also carry `GSOSize` and should be treated as ordinary packets.
 
+UDP output is queued atomically per `WritePacket`: if the native output queue
+cannot hold the complete datagram, the call returns an error and discards its
+partial output, preserving previously queued packets.
+
 The negotiated TCP MSS remains separate from the aggregation limit. GSO is isolated per interface and preserves
 window, retransmission, FIN and PSH semantics. `ReadPackets` remains available with TCP GSO disabled.
 
