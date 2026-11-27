@@ -204,6 +204,8 @@ Linux RISC-V PureGo likewise needs `-ldflags '-I /lib/ld-linux-riscv64-lp64d.so.
 - `Close` releases the instance and wakes blocked operations.
 
 The default native connection limit is 16384 per instance, configurable through `Options.MaxConnections`.
+When this limit is reached, new UDP peers are dropped while existing peers keep working.
+At most 255 stacks can coexist in the native core; further creation returns an error.
 Callbacks from C enqueue events for Go; they do not call back into Go directly. Native code never retains a Go buffer pointer.
 
 The native core reuses allocations through a lazy, process-wide cache capped at
@@ -230,6 +232,10 @@ The native output header is little-endian `length:u32, gso_size:u16, reserved:u1
 matching device offload metadata. IP/TCP checksums are complete; a device writer can
 copy the headers to encode a partial checksum and submit the borrowed payload with vectored I/O.
 Wire-sized packets can also carry `GSOSize` and should be treated as ordinary packets.
+
+UDP output is queued atomically per `WritePacket`: if the native output queue
+cannot hold the complete datagram, the call returns an error and discards its
+partial output, preserving previously queued packets.
 
 The negotiated TCP MSS remains separate from the aggregation limit. GSO is isolated per interface and preserves
 window, retransmission, FIN and PSH semantics. `ReadPackets` remains available with TCP GSO disabled.
@@ -289,13 +295,15 @@ native word order and are checked against byte-wise oracles in both endian
 orders. The publication matrix remains ppc64le; big-endian checks exercise the
 C kernels without introducing a new Go/PureGo platform.
 
-Native POWER10 validation covers GCC and Clang, CGO/PureGo stack regressions,
-guard pages and ASan/UBSan. CI additionally runs baseline binaries under
-POWER8 and POWER9 emulation, including forced-generic and separate-copy
+POWER10 validation on a shared virtualized instance at the Oregon State
+University Open Source Lab (OSL) covers GCC and Clang, CGO/PureGo stack
+regressions, guard pages and ASan/UBSan. CI additionally runs baseline binaries
+under POWER8 and POWER9 emulation, including forced-generic and separate-copy
 variants, for little- and big-endian C kernels.
 
-See [POWER checksum measurements](POWER_CHECKSUM.md) for the standalone
-benchmark, PMU results and the evaluated POWER10 paired-load alternative.
+See [POWER checksum measurements](POWER_CHECKSUM.md) for results from that
+shared virtualized instance at OSL: standalone microbenchmark timings, PMU
+counts and the evaluated POWER10 paired-load alternative.
 
 ### IBM Z / LinuxONE (s390x)
 
@@ -429,5 +437,5 @@ Fork commits, including the UDP, fragment-reassembly and GSO changes, are docume
 ## License
 
 BSD-3-Clause. Downloaded lwIP retains its original copyright notices and
-[license](https://github.com/justinwoo280/lwip/blob/76d269e5196b2e9080e9bf95b9d014c1fc0a8fa0/LICENSE).
+[license](https://github.com/justinwoo280/lwip/blob/b69a0c105db89bb35f9f82406eec9c445c4313ff/LICENSE).
 Native library distributions include it as `LWIP-LICENSE`.

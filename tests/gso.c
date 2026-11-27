@@ -143,8 +143,8 @@ static void test_max_aggregate(int v6) {
     uint32_t seen=0;
     for (sl_packet *p=s->out_head;p;p=p->next) {
         unsigned hlen=(v6?40:20)+20;
-        assert(p->gso_size==1200 && p->len<=65535);
         uint32_t payload=p->len-hlen;
+        assert(p->len<=65535 && (p->gso_size==1200 || (!p->gso_size && payload<=1200)));
         assert(payload<=65535-128 && seen+payload<=65535);
         assert(read_be32(p->data+hlen-16)==server+seen);
         assert(!memcmp(p->data+hlen,data+seen,payload));

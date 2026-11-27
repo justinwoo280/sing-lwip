@@ -33,7 +33,7 @@ func testNativeCommand(root string, args []string) error {
 	}
 	defer os.RemoveAll(directory)
 	// abi.c is a shared-library FFI fixture, not an executable C regression.
-	for _, name := range []string{"checksum", "allocator", "gso", "rx_buffer", "udp_netif"} {
+	for _, name := range []string{"checksum", "allocator", "gso", "gso_rexmit", "rx_buffer", "udp_netif", "udp_backpressure", "icmp_isolation"} {
 		binary := filepath.Join(directory, name)
 		command := []string{"-O1", "-g", "-fsanitize=address,undefined", "-fno-omit-frame-pointer"}
 		if name == "udp_netif" || name == "checksum" {
