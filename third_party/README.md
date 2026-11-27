@@ -16,7 +16,7 @@ Prebuilt CGO and PureGo consumers do not need the source cache.
 ## Current pin
 
 - Base: [`495671e59d736ef59f6cfa7dc9d35b7359921062`](https://github.com/heiher/lwip/commit/495671e59d736ef59f6cfa7dc9d35b7359921062)
-- Pinned fork commit: [`76d269e5196b2e9080e9bf95b9d014c1fc0a8fa0`](https://github.com/justinwoo280/lwip/commit/76d269e5196b2e9080e9bf95b9d014c1fc0a8fa0)
+- Pinned fork commit: [`b69a0c105db89bb35f9f82406eec9c445c4313ff`](https://github.com/justinwoo280/lwip/commit/b69a0c105db89bb35f9f82406eec9c445c4313ff)
 
 The fork contains these changes:
 
@@ -33,6 +33,14 @@ The fork contains these changes:
    include the IPv4 protocol in the shared reassembly/eviction identity and
    release empty IPv6 reassembly entries when their first fragment is rejected.
    Packet-level regressions cover protocol isolation, budget exhaustion and cleanup.
+5. [Reliability updates through `b69a0c1`](https://github.com/justinwoo280/lwip/compare/76d269e5196b2e9080e9bf95b9d014c1fc0a8fa0...b69a0c105db89bb35f9f82406eec9c445c4313ff):
+   - bounded transparent UDP accept retries;
+   - wire-sized GSO fallback metadata and partial-ACK retransmission progress;
+   - fragment budget handling, duplicate rejection, interface cleanup and
+     interface-specific timeout replies;
+   - IPv6 reassembly length limits and correct fragment output sizes, buffer
+     ownership and error propagation.
+   The fork also provides a native regression target and CI coverage for these paths.
 
 The first three changes were built independently against the pinned upstream
 base. The UDP regression misroutes four datagrams per IP family before its fix

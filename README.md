@@ -431,5 +431,5 @@ Fork commits, including the UDP, fragment-reassembly and GSO changes, are docume
 ## License
 
 BSD-3-Clause. Downloaded lwIP retains its original copyright notices and
-[license](https://github.com/justinwoo280/lwip/blob/76d269e5196b2e9080e9bf95b9d014c1fc0a8fa0/LICENSE).
+[license](https://github.com/justinwoo280/lwip/blob/b69a0c105db89bb35f9f82406eec9c445c4313ff/LICENSE).
 Native library distributions include it as `LWIP-LICENSE`.
